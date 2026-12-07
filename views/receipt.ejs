@@ -1,0 +1,26 @@
+<%- include('partials/head') %>
+
+<div style="max-width:680px;margin:0 auto">
+  <div class="note ok"><strong>Your ballot is in the ledger.</strong>
+    It was written to the append-only <code>Ballots</code> table at <%= fmt.date(ballot.CastAt) %> (<%= fmt.time(ballot.CastAt) %>). It can never be edited or deleted — not by an admin, and not by the database owner.</div>
+
+  <div class="receipt">
+    <div class="eyebrow">Your receipt — <%= election.Title %></div>
+    <div class="code"><%= receipt %></div>
+    <p class="muted" style="margin:0 auto;max-width:46ch">Save this code. It is shown once. Paste it into <a href="/verify">Verify ballot</a> at any time to see the ledger transaction and block that hold your vote.</p>
+  </div>
+
+  <div class="card section">
+    <h3>What just happened in Azure SQL</h3>
+    <ol class="muted" style="padding-left:20px;margin:0">
+      <li>Stored procedure <code>usp_CastVote</code> opened one transaction.</li>
+      <li>It checked the election window and your code's hash (your plain code is never stored).</li>
+      <li>It inserted a row into <code>Participation</code> (who voted) — a <code>UNIQUE</code> key blocks a second vote.</li>
+      <li>It inserted a row into <code>Ballots</code> (what was chosen) with only the <em>hash</em> of your receipt.</li>
+      <li>Azure SQL hashed the transaction into the ledger; the next block seals it into the chain.</li>
+    </ol>
+  </div>
+  <p class="btns section"><a class="btn" href="/verify">Verify my ballot</a><a class="btn ghost" href="/e/<%= election.ElectionId %>/results">See results</a></p>
+</div>
+
+<%- include('partials/foot') %>

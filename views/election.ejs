@@ -1,0 +1,70 @@
+<%- include('partials/head') %>
+<% const ph = fmt.phase(election); %>
+
+<p class="faint"><a href="/">← All elections</a></p>
+<div class="split">
+  <div>
+    <span class="pill <%= ph.key %>"><%= ph.label %></span>
+    <h1 style="margin-top:12px"><%= election.Title %></h1>
+    <p class="muted"><%= election.Description %></p>
+    <p class="faint">Polling: <%= fmt.date(election.OpensAt) %> → <%= fmt.date(election.ClosesAt) %></p>
+
+    <% if (ph.key === 'live') { %>
+      <form class="card" method="post" action="/e/<%= election.ElectionId %>/vote" autocomplete="off">
+        <h2>Your ballot</h2>
+        <% if (error) { %><div class="note bad" role="alert"><strong>Ballot not cast</strong><%= error %></div><% } %>
+
+        <fieldset class="ballot" style="border:0;padding:0;margin:0 0 18px">
+          <legend class="eyebrow">Choose one candidate</legend>
+          <% candidates.forEach(function (c) { %>
+          <label class="option">
+            <input type="radio" name="candidate" value="<%= c.CandidateId %>" required <%= String(form.candidate) === String(c.CandidateId) ? 'checked' : '' %>>
+            <span>
+              <strong><%= c.FullName %></strong>
+              <% if (c.Slogan) { %><span class="slogan">“<%= c.Slogan %>”</span><br><% } %>
+              <% if (c.Program) { %><span class="prog"><%= c.Program %></span><% } %>
+            </span>
+          </label>
+          <% }) %>
+        </fieldset>
+
+        <div class="row">
+          <div class="field">
+            <label for="erp">ERP ID</label>
+            <input id="erp" name="erp" type="text" inputmode="numeric" pattern="\d{5}" maxlength="5" placeholder="27014" value="<%= form.erp || '' %>" required>
+          </div>
+          <div class="field">
+            <label for="code">One-time voting code</label>
+            <input id="code" name="code" class="code" type="text" maxlength="9" placeholder="K7QM-3XPA" required>
+          </div>
+        </div>
+        <button class="btn block" type="submit">Cast my ballot</button>
+        <p class="faint" style="margin:12px 0 0">Your choice is stored in a table with no voter column. A separate table records only <em>that</em> you voted.</p>
+      </form>
+    <% } else { %>
+      <div class="note info"><strong><%= ph.key === 'closed' ? 'This election has closed.' : 'Voting has not started yet.' %></strong>
+        <%= ph.key === 'closed' ? 'See the final results and replay how the count unfolded.' : 'Candidates are listed below.' %></div>
+    <% } %>
+  </div>
+
+  <aside class="grid">
+    <div class="card">
+      <div class="eyebrow">Turnout</div>
+      <div style="display:flex;align-items:baseline;gap:8px"><b style="font:700 2rem var(--display)"><%= fmt.num(election.Voted) %></b><span class="muted">of <%= fmt.num(election.Eligible) %> eligible · <%= fmt.pct(election.Voted, election.Eligible) %>%</span></div>
+      <div class="meter" style="margin:10px 0 16px"><span data-w="<%= fmt.pct(election.Voted, election.Eligible) %>"></span></div>
+      <a class="btn ghost block" href="/e/<%= election.ElectionId %>/results"><%= ph.key === 'closed' ? 'Results & replay' : 'Live results' %> →</a>
+    </div>
+    <div class="card">
+      <div class="eyebrow">Candidates</div>
+      <% candidates.forEach(function (c) { %>
+        <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+          <strong><%= c.FullName %></strong> <span class="faint">· <%= c.Program %></span>
+          <% if (c.Manifesto) { %><p class="muted" style="margin:4px 0 0;font-size:.9rem"><%= c.Manifesto %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+  </aside>
+</div>
+
+<script src="/static/js/meters.js"></script>
+<%- include('partials/foot') %>

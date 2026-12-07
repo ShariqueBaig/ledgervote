@@ -1,0 +1,49 @@
+<%- include('partials/head') %>
+<% const ph = fmt.phase(election); %>
+
+<p class="faint"><a href="/e/<%= election.ElectionId %>">← <%= election.Title %></a></p>
+<div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:22px">
+  <div>
+    <span class="pill <%= ph.key %>"><%= ph.label %></span>
+    <h1 style="margin:12px 0 0"><%= ph.key === 'closed' ? 'Final results' : 'Live results' %></h1>
+  </div>
+  <p class="faint" style="margin:0" id="asof">Loading from Azure SQL…</p>
+</div>
+
+<div id="results" data-election="<%= election.ElectionId %>" data-live="<%= ph.key === 'live' ? 1 : 0 %>">
+  <div class="stats">
+    <div class="stat"><b id="s-counted">—</b><span>ballots counted</span></div>
+    <div class="stat"><b id="s-turnout">—</b><span>turnout of <%= fmt.num(election.Eligible) %> eligible</span></div>
+    <div class="stat"><b id="s-leader">—</b><span id="s-leader-label">leading</span></div>
+    <div class="stat"><b id="s-margin">—</b><span>margin</span></div>
+  </div>
+
+  <div class="split">
+    <div class="card">
+      <h2>Count</h2>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="card replay">
+      <div>
+        <div class="eyebrow">Time travel</div>
+        <h2 style="margin-bottom:4px">Replay the count</h2>
+        <p class="muted" style="margin:0;font-size:.93rem">Drag to any moment and the bars show the count as it stood then — rebuilt from each ballot's timestamp in the ledger.</p>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 400 190" preserveAspectRatio="none" role="img" aria-label="Cumulative votes per candidate over time"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="replay-controls">
+        <button class="btn small" id="play" type="button">▶ Play</button>
+        <input type="range" id="slider" min="0" max="1000" value="1000" aria-label="Replay position">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost small" id="ask" type="button">Ask the database for this moment</button>
+        <span class="clock" id="clock">—</span>
+      </div>
+      <div id="dbcheck" class="faint"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/results.js"></script>
+<%- include('partials/foot') %>

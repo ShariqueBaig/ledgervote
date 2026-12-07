@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · LedgerVote</title>
+  <meta name="description" content="Tamper-evident campus elections on Azure SQL Database ledger tables.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='11' height='14' rx='3' fill='%2317191e'/%3E%3Crect x='18' y='9' width='11' height='14' rx='3' fill='%230a7a57'/%3E%3Cpath d='M14 16h4' stroke='%2317191e' stroke-width='2.4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="3" width="11" height="16" rx="3" fill="#17191e"/><rect x="18" y="3" width="11" height="16" rx="3" fill="#0a7a57"/><path d="M12 11h6" stroke="#17191e" stroke-width="2.4"/></svg>
+      LedgerVote
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" class="<%= path === '/' || path.startsWith('/e/') ? 'on' : '' %>">Elections</a>
+      <a href="/verify" class="<%= path === '/verify' ? 'on' : '' %>">Verify ballot</a>
+      <a href="/audit" class="<%= path.startsWith('/audit') ? 'on' : '' %>">Integrity audit</a>
+      <a href="/system" class="<%= path === '/system' ? 'on' : '' %>">System</a>
+      <a href="/admin" class="<%= path.startsWith('/admin') ? 'on' : '' %>">Admin</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">

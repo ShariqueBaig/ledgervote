@@ -1,0 +1,37 @@
+<%- include('partials/head') %>
+
+<div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
+  <div><div class="eyebrow">Election office</div><h1 style="margin:0">Admin</h1></div>
+  <form method="post" action="/admin/logout"><button class="btn ghost small">Sign out</button></form>
+</div>
+<% if (flash) { %><div class="note info section"><%= flash %></div><% } %>
+
+<div class="split section">
+  <div class="card">
+    <h2>Elections</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Election</th><th>Status</th><th>Turnout</th><th></th></tr>
+      <% elections.forEach(function (e) { const ph = fmt.phase(e); %>
+      <tr>
+        <td><strong><%= e.Title %></strong><br><span class="faint"><%= fmt.date(e.OpensAt) %> → <%= fmt.date(e.ClosesAt) %></span></td>
+        <td><span class="pill <%= ph.key %>"><%= ph.label %></span></td>
+        <td class="mono"><%= e.Voted %>/<%= e.Eligible %></td>
+        <td><a class="btn ghost small" href="/admin/e/<%= e.ElectionId %>">Manage</a></td>
+      </tr>
+      <% }) %>
+    </table></div>
+  </div>
+
+  <form class="card" method="post" action="/admin/elections">
+    <h2>New election</h2>
+    <div class="field"><label for="title">Title</label><input id="title" name="title" type="text" maxlength="120" required></div>
+    <div class="field"><label for="description">Description</label><textarea id="description" name="description" maxlength="600"></textarea></div>
+    <div class="row">
+      <div class="field"><label for="opens">Opens (PKT)</label><input id="opens" name="opens" type="datetime-local" required></div>
+      <div class="field"><label for="closes">Closes (PKT)</label><input id="closes" name="closes" type="datetime-local" required></div>
+    </div>
+    <button class="btn block" type="submit">Create as draft</button>
+  </form>
+</div>
+
+<%- include('partials/foot') %>

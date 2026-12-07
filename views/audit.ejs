@@ -1,0 +1,102 @@
+<%- include('partials/head') %>
+
+<div class="eyebrow">Integrity audit</div>
+<h1>Can anyone rewrite the result?</h1>
+<p class="muted" style="max-width:72ch">Azure SQL keeps a cryptographic hash of every transaction on the ledger tables and chains them into blocks. Below you can try to tamper with a ballot, save a digest of the whole database, and ask Azure SQL to verify every hash.</p>
+
+<% if (flash) { %><div class="note <%= flash.kind %>" role="status"><strong><%= flash.title %></strong><span style="overflow-wrap:anywhere"><%= flash.body %></span></div><% } %>
+
+<div class="stats">
+  <div class="stat"><b><%= fmt.num(stats.Ballots) %></b><span>ballots on the ledger</span></div>
+  <div class="stat"><b><%= fmt.num(stats.Transactions) %></b><span>ledger transactions</span></div>
+  <div class="stat"><b><%= fmt.num(stats.Blocks) %></b><span>sealed blocks</span></div>
+  <div class="stat"><b><%= fmt.num(stats.Digests) %></b><span>saved digests</span></div>
+</div>
+
+<div class="grid three">
+  <form class="card" method="post" action="/audit/tamper">
+    <div class="eyebrow">Step 1</div>
+    <h3>Attempt to tamper</h3>
+    <p class="muted" style="font-size:.93rem">Runs <code>UPDATE</code> or <code>DELETE</code> on a ballot <strong>as the database owner</strong> (<code>EXECUTE AS OWNER</code>).</p>
+    <div class="field">
+      <label for="election">Election</label>
+      <select id="election" name="election">
+        <% elections.forEach(function (e) { %><option value="<%= e.ElectionId %>"><%= e.Title %></option><% }) %>
+      </select>
+    </div>
+    <div class="btns">
+      <button class="btn danger small" name="kind" value="update">Change a vote</button>
+      <button class="btn danger small" name="kind" value="delete">Delete a ballot</button>
+    </div>
+  </form>
+
+  <form class="card" method="post" action="/audit/digest">
+    <div class="eyebrow">Step 2</div>
+    <h3>Save a digest</h3>
+    <p class="muted" style="font-size:.93rem"><code>sp_generate_database_ledger_digest</code> returns the hash of the latest block — a fingerprint of the entire ledger history up to now.</p>
+    <button class="btn small" type="submit">Generate digest</button>
+  </form>
+
+  <form class="card" method="post" action="/audit/verify">
+    <div class="eyebrow">Step 3</div>
+    <h3>Verify the ledger</h3>
+    <p class="muted" style="font-size:.93rem"><code>sp_verify_database_ledger</code> recomputes every row, transaction and block hash and checks them against all saved digests.</p>
+    <button class="btn green small" type="submit">Verify integrity</button>
+  </form>
+</div>
+
+<% if (typeof tamper !== 'undefined' && tamper) { %>
+<div class="card section">
+  <h3>What was attempted</h3>
+  <dl class="kv">
+    <dt>Ran as</dt><dd class="mono"><%= tamper.RanAsUser %></dd>
+    <dt>SQL</dt><dd><span class="hash"><%= tamper.AttemptedSql.replace(/\s+/g, ' ') %></span></dd>
+    <dt>Azure SQL said</dt><dd><strong><%= tamper.Message %></strong></dd>
+  </dl>
+</div>
+<% } %>
+
+<div class="section">
+  <h2>The hash chain</h2>
+  <p class="muted">Most recent sealed blocks. Each block stores the hash of the one before it — change any old transaction and every later hash stops matching.</p>
+  <div class="chain">
+    <% blocks.forEach(function (b) { %>
+      <div class="block">
+        <b>Block #<%= b.BlockId %></b>
+        <span class="faint"><%= b.BlockSize %> transaction(s) · <%= fmt.time(b.ClosedAt) %></span>
+        <span class="faint">root</span><span class="hash"><%= fmt.short(b.RootHash, 14) %></span>
+        <span class="faint">prev</span><span class="hash"><%= b.PreviousHash ? fmt.short(b.PreviousHash, 14) : 'genesis' %></span>
+      </div>
+    <% }) %>
+    <% if (!blocks.length) { %><p class="faint">No sealed blocks yet — Azure SQL closes one about every 30 seconds.</p><% } %>
+  </div>
+</div>
+
+<div class="grid two section">
+  <div class="card">
+    <h3>Saved digests</h3>
+    <% if (!digests.length) { %><p class="faint">None yet.</p><% } %>
+    <div class="table-wrap"><table>
+      <% if (digests.length) { %><tr><th>Block</th><th>Hash</th><th>When</th></tr><% } %>
+      <% digests.forEach(function (d) { const j = JSON.parse(d.DigestJson); %>
+        <tr><td>#<%= d.BlockId %></td><td><span class="hash"><%= fmt.short(j.hash, 12) %></span></td><td class="faint"><%= fmt.time(d.CreatedAt) %><br><span class="mono" style="font-size:.75rem"><%= d.CreatedBy %></span></td></tr>
+      <% }) %>
+    </table></div>
+  </div>
+  <div class="card">
+    <h3>Candidate edit history</h3>
+    <p class="faint">From the <code>Candidates_Ledger</code> view: an UPDATE is recorded as a DELETE of the old row plus an INSERT of the new one, with who did it.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Op</th><th>Candidate</th><th>By · when</th></tr>
+      <% history.forEach(function (h) { %>
+        <tr>
+          <td class="<%= /DELETE/.test(h.Operation) ? 'op-delete' : 'op-insert' %>"><%= h.Operation %></td>
+          <td><strong><%= h.FullName %></strong><br><span class="faint"><%= h.Slogan || '' %></span></td>
+          <td class="faint"><span class="mono" style="font-size:.75rem"><%= h.PrincipalName %></span><br><%= fmt.date(h.CommitTime) %></td>
+        </tr>
+      <% }) %>
+    </table></div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

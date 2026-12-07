@@ -1,0 +1,49 @@
+<%- include('partials/head') %>
+
+<section class="hero">
+  <div>
+    <div class="eyebrow">Campus elections · Azure SQL ledger</div>
+    <h1>Every ballot sealed into a hash chain. Not even the database owner can change one.</h1>
+  </div>
+  <p class="lede">
+    Votes are written to <strong>append-only ledger tables</strong> in Azure SQL Database. Each transaction is hashed
+    into a block that links to the one before it, so any edit to history is detectable — and the
+    database itself refuses updates and deletes on ballots.
+  </p>
+</section>
+
+<div class="grid three">
+  <% elections.forEach(function (e) { const ph = fmt.phase(e); const turnout = fmt.pct(e.Voted, e.Eligible); %>
+  <a class="card ecard" href="/e/<%= e.ElectionId %>">
+    <span class="pill <%= ph.key %>"><%= ph.label %></span>
+    <h3><%= e.Title %></h3>
+    <p class="muted" style="margin:0;font-size:.93rem"><%= e.Description %></p>
+    <div>
+      <div class="meta"><span><%= fmt.num(e.Voted) %> of <%= fmt.num(e.Eligible) %> voted</span><span><%= turnout %>%</span></div>
+      <div class="meter" style="margin-top:6px"><span data-w="<%= turnout %>"></span></div>
+    </div>
+    <div class="meta"><span><%= e.CandidateCount %> candidates</span><span><%= ph.key === 'closed' ? 'Closed ' + fmt.date(e.ClosesAt) : 'Closes ' + fmt.date(e.ClosesAt) %></span></div>
+  </a>
+  <% }) %>
+</div>
+
+<div class="grid three section">
+  <div class="card flat">
+    <div class="eyebrow">1 · Vote</div>
+    <h3>One code, one ballot</h3>
+    <p class="muted" style="margin:0">Your ERP ID and one-time code are checked inside a single database transaction. A <code>UNIQUE</code> constraint on an append-only table makes a second vote impossible.</p>
+  </div>
+  <div class="card flat">
+    <div class="eyebrow">2 · Keep your receipt</div>
+    <h3>Prove it was counted</h3>
+    <p class="muted" style="margin:0">You get a receipt code. Paste it into <a href="/verify">Verify ballot</a> to see the ledger transaction and block your ballot lives in — without revealing who you chose.</p>
+  </div>
+  <div class="card flat">
+    <div class="eyebrow">3 · Audit</div>
+    <h3>Try to cheat</h3>
+    <p class="muted" style="margin:0">The <a href="/audit">Integrity audit</a> page tries to rewrite a ballot as the database owner, then asks Azure SQL to verify every hash against saved digests.</p>
+  </div>
+</div>
+
+<script src="/static/js/meters.js"></script>
+<%- include('partials/foot') %>

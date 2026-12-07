@@ -1,0 +1,92 @@
+<%- include('partials/head') %>
+<% const ph = fmt.phase(election); const voted = voters.filter(function (v) { return v.HasVoted; }).length; %>
+
+<p class="faint"><a href="/admin">← Admin</a></p>
+<div style="display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap">
+  <div>
+    <span class="pill <%= ph.key %>"><%= ph.label %></span>
+    <h1 style="margin:10px 0 0"><%= election.Title %></h1>
+  </div>
+  <form method="post" action="/admin/e/<%= election.ElectionId %>/status" class="btns">
+    <button class="btn ghost small" name="status" value="Draft">Draft</button>
+    <button class="btn green small" name="status" value="Open">Open voting</button>
+    <button class="btn small" name="status" value="Closed">Close</button>
+  </form>
+</div>
+<% if (flash) { %><div class="note info section"><%= flash %></div><% } %>
+
+<% if (issued && issued.length) { %>
+<div class="card section">
+  <h2>New voting codes</h2>
+  <p class="muted">Hand these out privately. Only a salted hash of each code is in the database, so they cannot be shown again.</p>
+  <div class="table-wrap"><table>
+    <tr><th>ERP</th><th>Name</th><th>Code</th></tr>
+    <% issued.forEach(function (i) { %><tr><td class="mono"><%= i.erp %></td><td><%= i.name %></td><td><span class="hash" style="font-size:.95rem;letter-spacing:.08em"><%= i.code %></span></td></tr><% }) %>
+  </table></div>
+  <label for="csv" class="section">CSV</label>
+  <textarea id="csv" readonly>erp,name,code
+<% issued.forEach(function (i) { %><%= i.erp %>,<%= i.name %>,<%= i.code %>
+<% }) %></textarea>
+</div>
+<% } %>
+
+<div class="split section">
+  <div class="grid">
+    <div class="card">
+      <h2>Candidates</h2>
+      <p class="faint">Edits are allowed, but <code>Candidates</code> is an updatable ledger table: every previous version is kept and shown on the Audit page.</p>
+      <% candidates.forEach(function (c) { %>
+      <form method="post" action="/admin/candidates/<%= c.CandidateId %>" style="border-top:1px solid var(--line);padding-top:14px;margin-top:14px">
+        <input type="hidden" name="election" value="<%= election.ElectionId %>">
+        <div class="row">
+          <div class="field"><label>Name</label><input name="name" type="text" value="<%= c.FullName %>" maxlength="80"></div>
+          <div class="field"><label>Program</label><input name="program" type="text" value="<%= c.Program || '' %>" maxlength="40"></div>
+        </div>
+        <div class="field"><label>Slogan</label><input name="slogan" type="text" value="<%= c.Slogan || '' %>" maxlength="120"></div>
+        <div class="field"><label>Manifesto</label><textarea name="manifesto" maxlength="800"><%= c.Manifesto || '' %></textarea></div>
+        <button class="btn ghost small">Save changes</button>
+      </form>
+      <% }) %>
+    </div>
+
+    <form class="card" method="post" action="/admin/e/<%= election.ElectionId %>/candidates">
+      <h3>Add candidate</h3>
+      <div class="row">
+        <div class="field"><label for="cn">Name</label><input id="cn" name="name" type="text" maxlength="80" required></div>
+        <div class="field"><label for="cp">Program</label><input id="cp" name="program" type="text" maxlength="40"></div>
+      </div>
+      <div class="field"><label for="cs">Slogan</label><input id="cs" name="slogan" type="text" maxlength="120"></div>
+      <div class="field"><label for="cm">Manifesto</label><textarea id="cm" name="manifesto" maxlength="800"></textarea></div>
+      <button class="btn small">Add candidate</button>
+    </form>
+  </div>
+
+  <div class="grid">
+    <form class="card" method="post" action="/admin/e/<%= election.ElectionId %>/codes">
+      <h2>Issue voting codes</h2>
+      <p class="faint"><%= voters.length %> voters · <%= voted %> have voted. Codes are only issued to voters who have not voted yet.</p>
+      <div class="field"><label for="erps">Specific ERP IDs (optional)</label><input id="erps" name="erps" type="text" placeholder="27014, 27101"></div>
+      <div class="field"><label for="count">…or this many voters</label><input id="count" name="count" type="number" min="1" max="50" value="5"></div>
+      <button class="btn block">Issue codes</button>
+    </form>
+
+    <form class="card" method="post" action="/admin/voters">
+      <h3>Import voters</h3>
+      <input type="hidden" name="election" value="<%= election.ElectionId %>">
+      <div class="field"><label for="rows">One per line: ERP, Full name, Program</label><textarea id="rows" name="rows" placeholder="27401, Sara Ahmed, BBA"></textarea></div>
+      <button class="btn ghost small">Import</button>
+    </form>
+
+    <div class="card">
+      <h3>Voter roll</h3>
+      <div class="table-wrap" style="max-height:360px;overflow:auto"><table>
+        <tr><th>ERP</th><th>Name</th><th>Code</th><th>Voted</th></tr>
+        <% voters.slice(0, 400).forEach(function (v) { %>
+          <tr><td class="mono"><%= v.ErpId %></td><td><%= v.FullName %></td><td><%= v.HasCode ? '✓' : '' %></td><td><%= v.HasVoted ? '✓' : '' %></td></tr>
+        <% }) %>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

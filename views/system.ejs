@@ -1,0 +1,52 @@
+<%- include('partials/head') %>
+
+<div class="eyebrow">Under the hood</div>
+<h1>Live connection to Azure SQL Database</h1>
+<p class="muted" style="max-width:70ch">Everything on this page was just read from the database by stored procedure <code>usp_SystemInfo</code>. Note the login: the app has no password — it signs in with a Microsoft Entra token.</p>
+
+<div class="grid two section">
+  <div class="card">
+    <h3>Database (Azure SQL)</h3>
+    <dl class="kv">
+      <dt>Server</dt><dd class="mono"><%= info.ServerName %>.database.windows.net</dd>
+      <dt>Database</dt><dd class="mono"><%= info.DatabaseName %></dd>
+      <dt>Edition</dt><dd><%= info.Edition %> · <%= info.ServiceObjective %></dd>
+      <dt>Engine</dt><dd class="mono"><%= info.ProductVersion %></dd>
+      <dt>Signed in as</dt><dd class="mono"><%= info.LoginName %></dd>
+      <dt>Database user</dt><dd class="mono"><%= info.DatabaseUser %></dd>
+      <dt>Auth scheme</dt><dd class="mono"><%= info.AuthScheme %></dd>
+      <dt>Client address seen by SQL</dt><dd class="mono"><%= info.ClientAddress %></dd>
+      <dt>Ledger tables</dt><dd><%= info.LedgerTables %></dd>
+      <dt>Server time (UTC)</dt><dd class="mono"><%= new Date(info.ServerTimeUtc).toISOString() %></dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Web app (App Service)</h3>
+    <dl class="kv">
+      <dt>Running on</dt><dd><%= host.onAzure ? 'Azure App Service' : 'Developer laptop' %></dd>
+      <dt>Site</dt><dd class="mono"><%= host.site %></dd>
+      <dt>Region</dt><dd><%= host.region %></dd>
+      <dt>Plan</dt><dd><%= host.sku %></dd>
+      <dt>Instance</dt><dd class="mono"><%= host.instance %></dd>
+      <dt>Identity</dt><dd><%= host.identity %></dd>
+      <dt>Node.js</dt><dd class="mono"><%= host.node %></dd>
+      <dt>Query time</dt><dd class="mono"><%= Math.round(ms) %> ms (round trip <%= Math.round(roundTrip) %> ms)</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="card section">
+  <h3>Why only this app can reach the database</h3>
+  <div class="grid two">
+    <div>
+      <div class="eyebrow">Layer 1 · Network</div>
+      <p class="muted" style="margin:0">The SQL server firewall lists <strong>only</strong> this Web App's outbound IP addresses. “Allow Azure services” is off and no client IPs are allowed — a laptop, or any other Azure resource, gets <em>“Client with IP address … is not allowed to access the server.”</em></p>
+    </div>
+    <div>
+      <div class="eyebrow">Layer 2 · Identity</div>
+      <p class="muted" style="margin:0"><strong>Microsoft Entra-only authentication</strong> is on, so SQL usernames and passwords are rejected. The only application user is this app's managed identity, and it may only <code>EXECUTE</code> stored procedures — every table is <code>DENY</code>-ed to it.</p>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/foot') %>

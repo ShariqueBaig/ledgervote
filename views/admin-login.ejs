@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<div style="max-width:420px;margin:30px auto">
+  <div class="eyebrow">Election office</div>
+  <h1>Admin sign-in</h1>
+  <form class="card" method="post" action="/admin/login">
+    <% if (error) { %><div class="note bad"><%= error %></div><% } %>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn block" type="submit">Sign in</button>
+  </form>
+  <p class="faint">Admins can create elections, add candidates and issue one-time voting codes. They still cannot change a ballot.</p>
+</div>
+<%- include('partials/foot') %>

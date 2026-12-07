@@ -1,0 +1,47 @@
+<%- include('partials/head') %>
+
+<div class="split">
+  <div>
+    <div class="eyebrow">Voter verification</div>
+    <h1>Is my ballot in the ledger?</h1>
+    <p class="muted">Paste the receipt you got after voting. The app hashes it and looks for a ballot with that hash. If it exists, you'll see the ledger transaction and block that contain it.</p>
+    <form class="card" method="post" action="/verify" autocomplete="off">
+      <div class="field">
+        <label for="receipt">Receipt code</label>
+        <input id="receipt" name="receipt" class="code" type="text" placeholder="LV-XXXX-XXXX-XXXX" value="<%= receipt %>" required>
+      </div>
+      <button class="btn" type="submit">Verify</button>
+    </form>
+  </div>
+
+  <div>
+    <% if (result) { %>
+      <div class="note ok"><strong>Found — your ballot is recorded.</strong>In <em><%= result.Title %></em>, cast <%= fmt.date(result.CastAt) %>.</div>
+      <div class="card">
+        <h3>Where it lives in the ledger</h3>
+        <dl class="kv">
+          <dt>Ballot ID</dt><dd class="mono"><%= result.BallotId %></dd>
+          <dt>Ledger transaction</dt><dd class="mono">#<%= result.TransactionId %> (row <%= result.SequenceNumber %>)</dd>
+          <dt>Committed</dt><dd><%= fmt.date(result.CommitTime) %> · <%= fmt.time(result.CommitTime) %></dd>
+          <dt>Written by</dt><dd class="mono"><%= result.PrincipalName %></dd>
+          <dt>Block</dt><dd><%= result.BlockId != null ? '#' + result.BlockId : 'open block — sealed within ~30 s' %></dd>
+          <% if (result.BlockRootHash) { %>
+          <dt>Block root hash</dt><dd><span class="hash"><%= result.BlockRootHash %></span></dd>
+          <dt>Previous block</dt><dd><span class="hash"><%= result.PreviousBlockHash || '(genesis)' %></span></dd>
+          <% } %>
+          <dt>Transaction hash</dt><dd><span class="hash"><%= result.TableHashes %></span></dd>
+        </dl>
+        <p class="faint" style="margin:14px 0 0">Your choice is deliberately <strong>not</strong> shown: a receipt that proves who you voted for would make vote-buying possible.</p>
+      </div>
+    <% } else if (notFound) { %>
+      <div class="note bad"><strong>No ballot matches that receipt.</strong>Check for typos — receipts look like <span class="mono">LV-K7QM-3XPA-9TRB</span>.</div>
+    <% } else { %>
+      <div class="card flat">
+        <h3>How it works</h3>
+        <p class="muted" style="margin:0">Only <code>SHA-256(receipt)</code> is stored in the <code>Ballots</code> ledger table. The lookup joins the ballot's hidden <code>ledger_start_transaction_id</code> column to <code>sys.database_ledger_transactions</code> and <code>sys.database_ledger_blocks</code>.</p>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('partials/foot') %>
