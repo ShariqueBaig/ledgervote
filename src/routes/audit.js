@@ -33,13 +33,12 @@ router.get('/', wrap(async (req, res) => render(res)));
    and keep it so the database can later be checked against it. */
 router.post('/digest', actionLimiter, wrap(async (req, res) => {
   const t0 = Date.now();
-  const result = await batch('EXEC sys.sp_generate_database_ledger_digest;');
-  const json = result.recordset && result.recordset[0] && result.recordset[0].latest_digest;
+  const { recordsets } = await proc('dbo.usp_GenerateDigest');
+  const json = recordsets[0][0] && recordsets[0][0].DigestJson;
   if (!json) {
     return render(res, { flash: { kind: 'warn', title: 'No closed block yet', body: 'Azure SQL closes a ledger block every 30 seconds. Try again in a moment.' } });
   }
   const digest = JSON.parse(json);
-  await proc('dbo.usp_SaveDigest', { BlockId: [sql.BigInt, digest.block_id], DigestJson: [sql.NVarChar(4000), json] });
   return render(res, {
     flash: {
       kind: 'ok',

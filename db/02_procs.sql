@@ -196,13 +196,20 @@ BEGIN
 END
 GO
 
-CREATE OR ALTER PROCEDURE dbo.usp_SaveDigest
-    @BlockId BIGINT,
-    @DigestJson NVARCHAR(4000)
+/* Generate a database digest (hash of the latest closed block) and keep it.
+   Runs as owner so the app needs no extra ledger permission; records the real caller. */
+CREATE OR ALTER PROCEDURE dbo.usp_GenerateDigest
+WITH EXECUTE AS OWNER
 AS
 BEGIN
     SET NOCOUNT ON;
-    INSERT dbo.LedgerDigests (BlockId, DigestJson) VALUES (@BlockId, @DigestJson);
+    DECLARE @d TABLE (latest_digest NVARCHAR(MAX));
+    INSERT @d EXEC sys.sp_generate_database_ledger_digest;
+    DECLARE @json NVARCHAR(4000) = (SELECT TOP (1) latest_digest FROM @d);
+    IF @json IS NOT NULL
+        INSERT dbo.LedgerDigests (BlockId, DigestJson, CreatedBy)
+        VALUES (CAST(JSON_VALUE(@json, '$.block_id') AS BIGINT), @json, ORIGINAL_LOGIN());
+    SELECT @json AS DigestJson;
 END
 GO
 
