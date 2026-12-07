@@ -1,0 +1,55 @@
+# Build and deploy LedgerVote to Azure App Service on every push to main.
+# Passwordless: GitHub's OIDC token is exchanged for an Azure token through the
+# user-assigned managed identity "oidc-msi-8b10" (federated credential, Website
+# Contributor on ledgervote-app only). No publish profile, no client secret.
+name: Deploy to Azure App Service
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # needed to request the OIDC token
+  contents: read
+
+env:
+  AZURE_WEBAPP_NAME: ledgervote-app
+  AZURE_CLIENT_ID: 922d4848-ddd1-44df-a1b9-b66e7ca6ba73
+  AZURE_TENANT_ID: fee3b916-01c1-4987-a646-e193432b9eaa
+  AZURE_SUBSCRIPTION_ID: dc07d692-3185-424e-9905-00a220d230c2
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Install production dependencies
+        run: npm ci --omit=dev --omit=optional
+
+      - name: Smoke test (modules load, templates compile)
+        run: |
+          node -e "require('./src/format'); require('./src/codes');"
+          node -e "const ejs=require('ejs'),fs=require('fs');for(const f of fs.readdirSync('views').filter(x=>x.endsWith('.ejs')))ejs.compile(fs.readFileSync('views/'+f,'utf8'),{filename:'views/'+f});console.log('templates ok')"
+
+      - name: Package
+        run: zip -qr release.zip . -x '.git/*' '.github/*' 'scripts/*' '*.md'
+
+      - name: Sign in to Azure (OIDC, no secrets)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          package: release.zip
