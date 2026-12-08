@@ -17,6 +17,7 @@ const cookieSession = require('cookie-session');
 const { ON_AZURE } = require('./src/db');
 const fmt = require('./src/format');
 
+const ASSET_VERSION = Date.now().toString(36); // busts the CSS cache on every deploy/restart
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -53,6 +54,7 @@ app.use((req, res, next) => {
   res.locals.path = req.path;
   res.locals.isAdmin = Boolean(req.session && req.session.admin);
   res.locals.onAzure = ON_AZURE;
+  res.locals.assetVersion = ASSET_VERSION;
   next();
 });
 

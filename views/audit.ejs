@@ -61,7 +61,7 @@
   <p class="muted">Most recent sealed blocks. Each block stores the hash of the one before it — change any old transaction and every later hash stops matching.</p>
   <div class="chain">
     <% blocks.forEach(function (b) { %>
-      <div class="block">
+      <div class="chain-block">
         <b>Block #<%= b.BlockId %></b>
         <span class="faint"><%= b.BlockSize %> transaction(s) · <%= fmt.time(b.ClosedAt) %></span>
         <span class="faint">root</span><span class="hash"><%= fmt.short(b.RootHash, 14) %></span>
