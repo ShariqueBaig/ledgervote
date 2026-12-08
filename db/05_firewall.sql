@@ -49,3 +49,11 @@ EXEC sp_set_firewall_rule N'app-outbound-42', '57.158.90.8', '57.158.90.8';
 EXEC sp_set_firewall_rule N'app-outbound-43', '20.189.109.97', '20.189.109.97';
 GO
 SELECT name, start_ip_address, end_ip_address FROM sys.firewall_rules ORDER BY name;
+
+/* ---- End of setup: remove every temporary developer rule ---- */
+DECLARE @n SYSNAME;
+DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT name FROM sys.firewall_rules WHERE name NOT LIKE 'app-outbound-%';
+OPEN c; FETCH NEXT FROM c INTO @n;
+WHILE @@FETCH_STATUS = 0 BEGIN EXEC sp_delete_firewall_rule @n; FETCH NEXT FROM c INTO @n; END
+CLOSE c; DEALLOCATE c;
+SELECT COUNT(*) AS app_rules, SUM(CASE WHEN name NOT LIKE 'app-outbound-%' THEN 1 ELSE 0 END) AS other_rules FROM sys.firewall_rules;
