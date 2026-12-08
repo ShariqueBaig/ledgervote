@@ -1,7 +1,7 @@
 'use strict';
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { sql, proc, ON_AZURE } = require('../db');
+const { sql, proc, batch, ON_AZURE } = require('../db');
 const codes = require('../codes');
 
 const router = express.Router();
@@ -124,9 +124,19 @@ router.get('/system', wrap(async (req, res) => {
   const t0 = process.hrtime.bigint();
   const { recordsets, ms } = await proc('dbo.usp_SystemInfo');
   const roundTrip = Number(process.hrtime.bigint() - t0) / 1e6;
+  const info = recordsets[0][0];
+  // The app is DENY-ed on dbo, which also hides table metadata from it; ledger history is
+  // visible through VIEW LEDGER CONTENT, so count live ledger tables from there instead.
+  try {
+    const r = await batch(`SELECT COUNT(*) AS n FROM sys.ledger_table_history h
+      WHERE h.operation_type_desc = 'CREATE'
+        AND NOT EXISTS (SELECT 1 FROM sys.ledger_table_history d
+                        WHERE d.object_id = h.object_id AND d.operation_type_desc = 'DROP')`);
+    if (r.recordset[0].n > 0) info.LedgerTables = r.recordset[0].n;
+  } catch { /* keep the procedure's value */ }
   res.render('system', {
     title: 'System',
-    info: recordsets[0][0],
+    info,
     ms,
     roundTrip,
     host: {
