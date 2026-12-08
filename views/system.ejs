@@ -12,9 +12,10 @@
       <dt>Database</dt><dd class="mono"><%= info.DatabaseName %></dd>
       <dt>Edition</dt><dd><%= info.Edition %> · <%= info.ServiceObjective %></dd>
       <dt>Engine</dt><dd class="mono"><%= info.ProductVersion %></dd>
+      <% const entra = String(info.LoginName).includes('@'); %>
       <dt>Signed in as</dt><dd class="mono"><%= info.LoginName %></dd>
       <dt>Database user</dt><dd class="mono"><%= info.DatabaseUser %></dd>
-      <dt>Auth scheme</dt><dd class="mono"><%= info.AuthScheme %></dd>
+      <dt>Authentication</dt><dd><%= entra ? 'Microsoft Entra access token — no password' : info.AuthScheme %><% if (entra && /^[0-9a-f-]{36}@/.test(info.LoginName)) { %> <span class="faint">(login = managed identity client ID @ tenant)</span><% } %></dd>
       <dt>Client address seen by SQL</dt><dd class="mono"><%= info.ClientAddress %></dd>
       <dt>Ledger tables</dt><dd><%= info.LedgerTables %></dd>
       <dt>Server time (UTC)</dt><dd class="mono"><%= new Date(info.ServerTimeUtc).toISOString() %></dd>
