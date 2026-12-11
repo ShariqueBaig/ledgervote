@@ -16,7 +16,9 @@
       <dt>Signed in as</dt><dd class="mono"><%= info.LoginName %></dd>
       <dt>Database user</dt><dd class="mono"><%= info.DatabaseUser %></dd>
       <dt>Authentication</dt><dd><%= entra ? 'Microsoft Entra access token — no password' : info.AuthScheme %><% if (entra && /^[0-9a-f-]{36}@/.test(info.LoginName)) { %> <span class="faint">(login = managed identity client ID @ tenant)</span><% } %></dd>
+      <% const viaPrivate = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(String(info.ClientAddress)); %>
       <dt>Client address seen by SQL</dt><dd class="mono"><%= info.ClientAddress %></dd>
+      <dt>Network path</dt><dd><%= viaPrivate ? 'Private endpoint inside the virtual network — the SQL server has no public access' : 'Public endpoint, limited by the SQL firewall' %></dd>
       <dt>Ledger tables</dt><dd><%= info.LedgerTables %></dd>
       <dt>Server time (UTC)</dt><dd class="mono"><%= new Date(info.ServerTimeUtc).toISOString() %></dd>
     </dl>
@@ -41,7 +43,11 @@
   <div class="grid two">
     <div>
       <div class="eyebrow">Layer 1 · Network</div>
+      <% if (viaPrivate) { %>
+      <p class="muted" style="margin:0"><strong>Public network access is disabled</strong> on the SQL server. The only way in is a <strong>private endpoint</strong> inside this app's virtual network, so the database has no internet-reachable address at all — a laptop, or any other Azure resource, gets <em>“Connection was denied because Deny Public Network Access is set to Yes.”</em></p>
+      <% } else { %>
       <p class="muted" style="margin:0">The SQL server firewall lists <strong>only</strong> this Web App's outbound IP addresses. “Allow Azure services” is off and no client IPs are allowed — a laptop, or any other Azure resource, gets <em>“Client with IP address … is not allowed to access the server.”</em></p>
+      <% } %>
     </div>
     <div>
       <div class="eyebrow">Layer 2 · Identity</div>
