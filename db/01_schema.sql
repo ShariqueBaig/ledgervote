@@ -8,7 +8,7 @@
      Voters         normal table            (voter roll, PII, may be corrected)
      VoterTokens    normal table            (FK -> Elections, Voters; one-time code HASH only)
      Participation  APPEND-ONLY LEDGER      (FK -> Elections, Voters; UNIQUE = one vote per voter)
-     Ballots        APPEND-ONLY LEDGER      (FK -> Elections, Candidates; NO voter column = secret ballot)
+     Ballots        APPEND-ONLY LEDGER      (FK -> Elections, Candidates; no voter column; see README for the limit)
      LedgerDigests  APPEND-ONLY LEDGER      (database digests used to verify integrity later)
    ===================================================================== */
 
